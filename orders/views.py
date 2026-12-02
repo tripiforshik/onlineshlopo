@@ -1,7 +1,14 @@
-from django.shortcuts import render,redirect
+import uuid
+from django.http import HttpResponse
+from django.shortcuts import render,redirect,get_object_or_404
+from django.urls import reverse
 from django.views.generic import ListView
 from orders.models import Order
 from accounts.models import Profile
+from django.views.decorators.http import require_POST
+from yookassa import Configuration,Payment
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
 
 class CartListView(ListView):
     model=Order
@@ -16,6 +23,7 @@ class CartListView(ListView):
                 self.total+=order.product.price
         return queryset
 
+
     def get_context_data(self, *, object_list=None, **kwargs):
         context=super().get_context_data(**kwargs)
         context ['total']=self.total
@@ -28,3 +36,26 @@ def delivery(request):
 
 def completed(request):
     return render(request,"orders/completed.html")
+
+@login_required(login_url='login')
+@require_POST
+def pay_order(request,order_id):
+    order=get_object_or_404(Order,pk=order_id,user=request.user)
+    if order.is_paid:
+        return redirect("payment_result",order_id=order.id)
+    Configuration.account_id=settings.YOOKASSA_SHOP_ID
+    Configuration.secret_key=settings.YOOKASSA_SECRET_KEY
+    order.payment_amount=order.product.price
+    result_path=reverse("payment_result",args=[order_id])
+    scheme="http" if settings.DEBUG else "https"
+    return_url=f"{scheme}://{request.get_host()}{result_path}"
+    try:
+        payment=Payment.create({
+            "amount":{"value":str(order.payment_amount),"currency":"RUB"},
+            "capture":True,
+            "confirmation":{"type":"redirect","return_url":return_url},
+            "description":f"Заказ№{order.id}",
+
+        },str(uuid.uuid4())))
+    except Exception:
+        return HttpResponse("Не удалось связаться с ЮKassa. Попробуйте позже.",status=502)

@@ -20,6 +20,7 @@
                 <p>Размер: {{ order.product.size.size }}</p>
                 <h4 class="price">Цена: {{ order.product.price }}₽</h4>
             </div>
+            <input type="hidden" name="order_id" value="{{order.id}}">
             <input type="submit" value="Заказать" class="button">
         </form>
 {%endfor%}
