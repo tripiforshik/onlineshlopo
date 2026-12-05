@@ -1,0 +1,28 @@
+{% extends 'core/base.html' %}
+{% block title %}Результат тестовой оплаты{% endblock %}
+{% block content %}
+{# Оплата: статус передаётся представлением после проверки API, а не из URL. #}
+<div class="content">
+    <h2>Заказ №{{ order.id }}: {{ order.product.name }}</h2>
+    <p>Тестовый режим — настоящие деньги не списываются.</p>
+    {% if order.payment_amount %}<p>Сумма: {{ order.payment_amount }} ₽</p>{% endif %}
+    {% if payment_state == 'succeeded' %}
+        <h3>Оплата подтверждена</h3>
+        <a href="{% url 'delivery' %}">Мои заказы</a>
+    {% elif payment_state == 'canceled' %}
+        <h3>Платёж отменён</h3>
+        <form method="post" action="{% url 'pay_order' order.id %}">
+            {% csrf_token %}<button type="submit">Попробовать снова</button>
+        </form>
+    {% elif payment_state == 'not_started' %}
+        <p>Платёж ещё не создан. Вернитесь в корзину.</p>
+    {% else %}
+        <h3>Ожидаем подтверждение оплаты</h3>
+        <a href="{% url 'payment_result' order.id %}">Проверить оплату</a>
+        <form method="post" action="{% url 'pay_order' order.id %}">
+            {% csrf_token %}<button type="submit">Вернуться к оплате</button>
+        </form>
+    {% endif %}
+    <p><a href="{% url 'cart' %}">Вернуться в корзину</a></p>
+</div>
+{% endblock %}
