@@ -9,7 +9,7 @@
 <h2>Корзина</h2>
 {%if order_list%}
 {%for order in order_list %}
-        <form method="post"  class="order_block">
+         <form method="post" action="{% url 'pay_order' order.id %}" class="order_block">
             {%csrf_token%}
             <div class="img_block">
                 <img src="{{order.product.image.url}}">
