@@ -34,9 +34,15 @@ class CartListView(ListView):
         return context
 
 
-def delivery(request):
-    return render(request, "orders/delivery.html")
 
+class DeliveryListView(ListView):
+    model = Order
+    template_name ="orders/delivery.html"
+    context_object_name ="orders_list"
+    def get_queryset(self):
+        queryset=super().get_queryset()
+        queryset=queryset.filter(user=self.request.user).exclude(status=Order.Status.CART).order_by("-datetime_updated")
+        return queryset
 
 def completed(request):
     return render(request, "orders/completed.html")
