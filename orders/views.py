@@ -66,6 +66,7 @@ def pay_order(request, order_id):
         return HttpResponse("Не удалось связаться с ЮKassa. Попробуйте позже.", status=502)
     order.payment_id=payment.id
     order.save()
+    return redirect(payment.confirmation.confirmation_url)
 def payment_result(request,order_id):
     order=get_object_or_404(Order,pk=order_id,user=request.user)
     state="not_started"
