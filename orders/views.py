@@ -87,5 +87,6 @@ def payment_result(request,order_id):
         if state=="succeeded":
             order.is_paid=True
             order.status=Order.Status.CREATED
+            order.save()
 
     return render(request,"orders/payment_result.html",context={"order":order,"payment_state":state})
